@@ -1,1 +1,1 @@
-Version 1.2.6: Windows installer, nested folder discovery and persistent launcher directory override. Map features are unchanged from 1.2.5.
+Version 1.2.7: Reliable Windows setup. Extract the complete ZIP, run Install-EpicMap.cmd, and choose the Lich folder containing lich.rbw and scripts (not Ruby4Lich5). Supports in-place extraction, verifies the companion, repairs stale paths and restores changed files after copy failures. Map features unchanged from 1.2.6.

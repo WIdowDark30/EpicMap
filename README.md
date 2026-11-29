@@ -4,39 +4,44 @@ Interactive GemStone IV world map with connected areas, hunting level filters, l
 
 [Download the latest release](https://github.com/WIdowDark30/EpicMap/releases/latest)
 
-## Windows quick start (1.2.6)
+## Windows quick start (1.2.7)
 
-**Use v1.2.6. It fixes the v1.2.5 installation problem**, including map assets nested at `Lich5/EpicMap/EpicMap/index.html`. Existing v1.2.5 users should install this complete package to update both the map files and Lich companion.
+**v1.2.7 repairs Windows setup**, including installations extracted directly into Lich and the missing companion problem. Map features are unchanged.
 
-1. [**Download EpicMap v1.2.6 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.6/epicmap-v1.2.6-windows.zip). This is the current release and fixes the installation problems in v1.2.5.
-2. Right-click the ZIP → **Extract All**. Open the extracted folder and double-click **Install-EpicMap.cmd**.
-3. The installer finds Lich on your Desktop, Documents, Downloads, and OneDrive, including nested folders. If you have several copies, choose the one you actually use. If none is found, paste your Lich folder path.
-4. In game run `;epicmap`. If it is already running, first run `;kill epicmap`. Other characters use `;epicmap noopen`. Reload an existing browser tab with **Ctrl+F5**.
+1. [**Download EpicMap v1.2.7 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.7/epicmap-v1.2.7-windows.zip).
+2. Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Install-EpicMap.cmd**. Keep the whole extracted package together.
+3. Choose the Lich installation you actually use: the folder containing **lich.rbw** and **scripts**. **Ruby4Lich5 is the Ruby runtime folder, not the Lich installation.** You can enter a listed number or paste a folder path, a path to lich.rbw, or its scripts folder. If you extracted directly into Lich, setup recognizes that installation.
+4. Wait for **SUCCESS: EpicMap installed and verified**. Setup prints the exact **scripts/epicmap.lic** path. Then in game run `;kill epicmap`, followed by `;epicmap`. Other characters use `;epicmap noopen`. Reload an open map tab with **Ctrl+F5**.
 
-No administrator access is normally needed. The installer copies the complete map and launcher, preserves unrelated files, and makes an `epicmap-backup-*` folder in Lich before replacing existing files. Browser preferences and character tracking data are kept. A failed copy reports the backup location; restore that backup before retrying if needed.
+Setup supports nested EpicMap folders, spaces in paths and OneDrive folders. It verifies every copied file, backs up replaced files in **epicmap-backup-*** inside Lich, preserves unrelated files, and restores changed files if copying fails. It also updates the saved map path to the installed map folder.
 
-Only run the installer downloaded from this repository. Windows may show a warning for unsigned downloaded scripts; review the files before choosing to run them. The command wrapper permits this local PowerShell script for that process only.
+### If the downloader or a file containing a link keeps opening
+
+`;epicmap_download` is the old downloader, not the map companion. If `;epicmap.lic` says it does not exist, the companion has not been installed in the Lich installation you are running. Run the new installer and check the printed companion path. You do not need to delete the downloader: setup leaves it alone and installs **epicmap.lic** beside it. Use `;epicmap` after setup succeeds. Do not open **Epic Map.url** in a text editor; use the map address printed in game in your browser.
 
 ### Custom folders and manual installation
 
-For a custom Lich location, run PowerShell from the extracted folder:
+From PowerShell in the extracted folder:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -LichPath "D:\Games\Lich5"
 ```
 
-Or copy the included **EpicMap** folder into your Lich folder and copy **scripts/epicmap.lic** into **Lich5/scripts**. Keep all map images, data and credits. The GitHub **Source code** ZIP and the older **update** ZIPs are not complete installations.
+For manual setup, copy the complete **EpicMap** folder into your Lich folder and **scripts/epicmap.lic** into that Lich installation's **scripts** folder. Check **Lich5/EpicMap/index.html** and **Lich5/scripts/epicmap.lic**. Keep all map images, data and credits. Run `;kill epicmap`, then `;epicmap`.
 
-The launcher recognizes nested extracted map folders up to three levels deep. To keep maps elsewhere, run `;epicmap dir="D:\My Maps\EpicMap"`. A valid override is saved to **Lich5/data/epicmap/config.json** and used by subsequent launches and characters. Use `;epicmap resetdir` to return to automatic discovery. An invalid override is rejected without replacing the saved setting.
+To keep maps elsewhere, run `;epicmap dir="D:\My Maps\EpicMap"`. A valid override is saved to **Lich5/data/epicmap/config.json**. Use `;epicmap resetdir` for automatic discovery. The installer resets the saved path to the folder it installs.
 
 ### Troubleshooting
 
-- **Missing index.html / incomplete map:** extract the complete Windows ZIP and run its installer. A lone index.html or update ZIP is insufficient.
-- **Saved folder moved:** run `;epicmap dir="NEW PATH"` or `;epicmap resetdir`.
-- **Wrong Lich detected:** run the installer again with `-LichPath` for the Lich installation you use to log in.
-- **Access denied:** choose a writable Lich installation or close programs locking its files, then retry. Existing files are backed up before replacement.
-- **No live tracking:** restart the companion on each character. The first character hosts the local map; others use `;epicmap noopen`.
+- **Setup failed:** the window stays open and prints a useful error plus a **Setup log** path in your Windows temporary folder. Copy those when asking for help. Do not assume a failed setup installed the companion.
+- **Incomplete package:** extract the entire complete Windows ZIP first. Running inside the ZIP, copying only the installer, or using an older update ZIP will fail.
+- **Wrong folder:** choose the Lich folder containing **lich.rbw**, not **Ruby4Lich5**. When several copies exist, choose the one used to log in.
+- **Access denied or locked file:** close programs locking the target files and retry in a writable Lich folder. If rollback reports an error, setup gives the backup path to restore.
+- **OneDrive:** let the package finish downloading locally before setup; select **Always keep on this device** if Windows reports unavailable files.
+- **No live tracking:** restart the companion on each character. The first hosts the local map; others use `;epicmap noopen`.
 - **Port conflict:** use `;epicmap port=7444` on all characters and open the address printed by the launcher.
+
+Only run the installer downloaded from this repository. Windows may show a warning for unsigned downloaded scripts; review the files before choosing to run them. The command wrapper permits the local PowerShell script for that process only; administrator access is normally unnecessary.
 
 ### Build and verification
 

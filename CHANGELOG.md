@@ -16,6 +16,24 @@ How to write a section:
 - Releases before 1.2.6 were assembled by hand, and their notes are reproduced
   here for reference.
 
+## [1.2.7] - 2026-11-28 - Reliable Windows Setup
+
+### Windows installation repairs
+
+- Supports extracting the complete package directly into Lich instead of rejecting that layout.
+- Stages sources before copying, verifies every installed file, backs up replaced files and restores changed files on a failed copy.
+- Finds nested packages, accepts the Lich folder, lich.rbw or scripts path, and explains that Ruby4Lich5 is the runtime rather than the Lich installation.
+- Allows selecting the intended Lich installation and follows normal OneDrive cloud folders while skipping actual links and junctions.
+- Repairs stale saved map paths and explicitly verifies that scripts/epicmap.lic is installed. Explains the difference between the companion and the older epicmap_download script without deleting the downloader.
+- Keeps setup errors visible and writes a help log. Adds real fresh-install, upgrade, in-place, nested-folder and failed-copy rollback tests on Windows PowerShell 5.1 and PowerShell 7.
+- Stops packaging the optional .url/.webloc shortcuts, which can open as link text depending on Windows file associations. Start the map with ;epicmap.
+
+Map features, artwork, room data and the Lich companion are unchanged from 1.2.6.
+
+### Installation notes
+
+- Choose the Lich folder containing lich.rbw and scripts, not Ruby4Lich5. Wait for SUCCESS and the printed companion path before running ;epicmap.
+
 ## [1.2.6] - 2026-11-26 - Easy Windows Installation
 
 ### Installation fixes

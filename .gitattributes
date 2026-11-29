@@ -13,3 +13,7 @@
 /screenshots/*.jpg        export-ignore
 /tests/launcher_test.rb   export-ignore
 /tests/installer_test.ps1 export-ignore
+
+# Start with ;epicmap; OS shortcut associations can otherwise show raw link text.
+"/Epic Map.url" export-ignore
+"/Epic Map.webloc" export-ignore
