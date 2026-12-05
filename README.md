@@ -6,19 +6,19 @@ Interactive GemStone IV world map with connected areas, hunting level filters, l
 
 ## Event maps and live tracking
 
-**1.2.9 preview: Paid Events portal guide.** Click **Events** to visit the illustrated inset over the southeastern water. It includes The Inquisitor (Brayern Isle / Nyessem), Duskruin, Ebon Gate, Rumor Woods / Summit Academy, Trials of Lumnis, and Reim. Click a picture for researched event details, source links and original local maps. These are symbolic display locations, not new travel routes or claims about Elanthia’s geography. Existing mainland maps remain intact.
+**New in 1.2.9: Paid Events portal guide.** Click **Events** to visit the illustrated inset over the southeastern water. It includes The Inquisitor (Brayern Isle / Nyessem), Duskruin, Ebon Gate, Rumor Woods / Summit Academy, Trials of Lumnis, and Reim. Click a picture for researched event details, source links and original local maps. These are symbolic display locations, not new travel routes or claims about Elanthia’s geography. Existing mainland maps remain intact.
 
 Enable **Follow** and select your character to follow their exact room on event artwork. Closing with **Close ×** or **Escape** reveals your dot on the event picture immediately, even if you stand still. It stays on the world map as you move through that event; click Follow again to reopen the local map. Brayern Isle is included on **Nyessem**, including Beach, Jungle Path and Cliffside Watch (#36652). Local zoom is preserved. Returning to a mainland room resumes world following.
 
-The preview is being tested locally before publication; the download below is the current published release, v1.2.8.
+Tested locally in a real browser, through a complete ZIP installation, and with live character tracking before publication.
 
 The Live panel labels local maps and explicitly reports rooms with no map coordinates yet. Those rooms remain visible in the character list, but cannot be drawn accurately without map data. To browse a known room without live tracking, search its room number and open its area map.
 
-## Windows quick start (1.2.8)
+## Windows quick start (1.2.9)
 
-**v1.2.8 fixes live Follow on event maps**, including Brayern Isle / Nyessem. Includes the repaired Windows installer from v1.2.7.
+**v1.2.9 adds the illustrated Paid Events guide and keeps your world-map dot visible after closing an event map.** Includes local event following from v1.2.8 and the repaired Windows installer from v1.2.7.
 
-1. [**Download EpicMap v1.2.8 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.8/epicmap-v1.2.8-windows.zip).
+1. [**Download EpicMap v1.2.9 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.9/epicmap-v1.2.9-windows.zip).
 2. Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Install-EpicMap.cmd**. Keep the whole extracted package together.
 3. Choose the Lich installation you actually use: the folder containing **lich.rbw** and **scripts**. **Ruby4Lich5 is the Ruby runtime folder, not the Lich installation.** You can enter a listed number or paste a folder path, a path to lich.rbw, or its scripts folder. If you extracted directly into Lich, setup recognizes that installation.
 4. Wait for **SUCCESS: EpicMap installed and verified**. Setup prints the exact **scripts/epicmap.lic** path. Then in game run `;kill epicmap`, followed by `;epicmap`. Other characters use `;epicmap noopen`. Reload an open map tab with **Ctrl+F5**.
