@@ -16,6 +16,16 @@ How to write a section:
 - Releases before 1.2.6 were assembled by hand, and their notes are reproduced
   here for reference.
 
+## [1.2.8] - 2026-12-05 - Event Map Following
+
+### Follow event and pocket maps
+
+- Follow opens the local artwork when a tracked room has local coordinates but no world-overview anchor, including Brayern Isle on the Nyessem map.
+- Tracks the Beach, Jungle Path and Cliffside Watch route without resetting local zoom or allowing another character to steal Follow.
+- Closing the local map is respected until Follow is explicitly re-enabled or the character changes maps. Returning to a world-mapped room resumes the world view.
+- Local character markers include names. The Live panel clearly labels local maps and rooms with no map coordinates yet.
+- Adds offline and real-browser regression checks for the reported route. Existing map artwork and room data remain unchanged.
+
 ## [1.2.7] - 2026-11-28 - Reliable Windows Setup
 
 ### Windows installation repairs

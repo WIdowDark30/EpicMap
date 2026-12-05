@@ -1,1 +1,1 @@
-Version 1.2.7: Reliable Windows setup. Extract the complete ZIP, run Install-EpicMap.cmd, and choose the Lich folder containing lich.rbw and scripts (not Ruby4Lich5). Supports in-place extraction, verifies the companion, repairs stale paths and restores changed files after copy failures. Map features unchanged from 1.2.6.
+Version 1.2.8: Follow now opens and tracks local event maps without world anchors, including Brayern Isle / Nyessem. Local zoom and Close are respected. The Live panel reports unmapped rooms. Reload the browser with Ctrl+F5; the Lich companion is unchanged.

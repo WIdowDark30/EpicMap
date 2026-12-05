@@ -66,6 +66,21 @@ fs.mkdirSync(output,{recursive:true});
     await page.locator('#areaClose').click();
     checks.push('Area-map transition retains actual wheel-selected zoom');
 
+    await page.evaluate(()=>{const a=EPICMAP;a.live.host=a.live.pinned='Event test';a.setCharPos('Event test',36640,'[Brayern Isle, Beach]');a.setFollow(true);});
+    await page.waitForFunction(()=>document.getElementById('areaDlg').open&&A?.focus===36640);
+    await page.waitForFunction(()=>IMG.get('maps/Nyessem.webp')?.ok);
+    await page.evaluate(()=>A.z=.85);
+    for(const id of [36643,36651,36650,36649,36652]) {
+      await page.evaluate(id=>{const a=EPICMAP,r=a.rooms[a.byId.get(id)];a.setCharPos('Event test',id,r.t);},id);
+      assert.deepEqual(await page.evaluate(()=>({id:A.focus,z:A.z})),{id,z:.85});
+    }
+    assert.match(await page.locator('#followStatus').textContent(),/Local map: Nyessem/);
+    await page.screenshot({path:path.join(output,'event-map.png')});
+    await page.locator('#areaClose').click();
+    await page.evaluate(()=>EPICMAP.setCharPos('Event test',36649,'[Brayern Isle, Jungle Path]'));
+    assert.equal(await page.locator('#areaDlg').evaluate(e=>e.open),false);
+    checks.push('Brayern Isle route follows on the Nyessem event map; local zoom and explicit Close are respected');
+
     await page.evaluate(()=>{EPICMAP.S.follow=false;EPICMAP.live.chars.clear();EPICMAP.live.pinned=null;EPICMAP.live.host=null;EPICMAP.updateFollowControls();EPICMAP.restoreView(EPICMAP.defaultView());});
     await page.locator('[data-tab="hunt"]').click();await page.waitForTimeout(150);
     await page.mouse.move(800,950);

@@ -4,11 +4,17 @@ Interactive GemStone IV world map with connected areas, hunting level filters, l
 
 [Download the latest release](https://github.com/WIdowDark30/EpicMap/releases/latest)
 
-## Windows quick start (1.2.7)
+## Event maps and live tracking
 
-**v1.2.7 repairs Windows setup**, including installations extracted directly into Lich and the missing companion problem. Map features are unchanged.
+Brayern Isle is included on the **Nyessem** local map. Enable **Follow** and select your character: maps without a world-overview position now open automatically and follow your room on the local artwork. Your local zoom is preserved as you move, including Beach, Jungle Path and Cliffside Watch (#36652). Closing the local map keeps it closed while you browse; click Follow again to reopen it. Returning to a world-mapped room resumes world following.
 
-1. [**Download EpicMap v1.2.7 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.7/epicmap-v1.2.7-windows.zip).
+The Live panel labels local maps and explicitly reports rooms with no map coordinates yet. Those rooms remain visible in the character list, but cannot be drawn accurately without map data. To browse a known room without live tracking, search its room number and open its area map.
+
+## Windows quick start (1.2.8)
+
+**v1.2.8 fixes live Follow on event maps**, including Brayern Isle / Nyessem. Includes the repaired Windows installer from v1.2.7.
+
+1. [**Download EpicMap v1.2.8 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.8/epicmap-v1.2.8-windows.zip).
 2. Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Install-EpicMap.cmd**. Keep the whole extracted package together.
 3. Choose the Lich installation you actually use: the folder containing **lich.rbw** and **scripts**. **Ruby4Lich5 is the Ruby runtime folder, not the Lich installation.** You can enter a listed number or paste a folder path, a path to lich.rbw, or its scripts folder. If you extracted directly into Lich, setup recognizes that installation.
 4. Wait for **SUCCESS: EpicMap installed and verified**. Setup prints the exact **scripts/epicmap.lic** path. Then in game run `;kill epicmap`, followed by `;epicmap`. Other characters use `;epicmap noopen`. Reload an open map tab with **Ctrl+F5**.

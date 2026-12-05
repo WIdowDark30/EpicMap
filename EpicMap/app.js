@@ -339,11 +339,31 @@ function setCharPos(name, id, title, trail) {
     c.moved = performance.now();
     const r = rooms[byId.get(id)];
     c.pos = r ? roomXY(r) : null;
+    c.disp = null;
     c.inside = r && !r.xy;
     c.room = r;
-    if (S.follow && name === followName() && c.pos) followTo(c.pos);
+    if (S.follow && name === followName()) followCharacterLocation(c);
     renderLivePanel();
   }
+}
+// Event/pocket maps have local coordinates even when there is no world anchor.
+let dismissedLiveMap = null;
+function followCharacterLocation(c, initial=false) {
+  const r=c.room, im=r&&r.im!=null?images[r.im]:null;
+  if (r && !c.pos && r.c && im) {
+    if (!initial && dismissedLiveMap===r.im) return;
+    if (ad_drag || drag || pinch) return;
+    if (!ad.open || !A || A.i!==r.im || A.followOwner!==followName()) {
+      openArea(r.im,r.id);
+      A.followOwner=followName();
+    } else {
+      A.x=r.c[0]; A.y=r.c[1]; A.focus=r.id;
+    }
+    return;
+  }
+  if (A && A.followOwner && ad.open) ad.close();
+  dismissedLiveMap=null;
+  if(c.pos) followTo(c.pos,initial);
 }
 function followName() {
   if (live.pinned) return live.chars.has(live.pinned) ? live.pinned : null;
@@ -378,6 +398,11 @@ function updateFollowControls() {
   $('followStatus').textContent = target
     ? (S.follow ? 'Following: ' : 'Selected: ') + target + (S.follow ? '' : ' (follow paused)')
     : live.pinned ? 'Waiting for ' + live.pinned + ' to connect.' : 'No live characters yet.';
+  const current=target&&live.chars.get(target);
+  if(current && !current.pos) {
+    const r=current.room, im=r&&r.im!=null?images[r.im]:null;
+    $('followStatus').textContent += im&&r.c ? ' · Local map: '+im.label : ' · Room #'+current.id+' has no map coordinates yet.';
+  }
 }
 
 function chooseFollow(name) {
@@ -420,7 +445,7 @@ function liveStatus(ok,j){const el=$('liveStatus');el.className='livestatus '+(o
 function renderLivePanel() {
   const selectedName = followName();
   $('liveChars').innerHTML = [...live.chars].map(([name, c]) =>
-    `<div class="char ${name === selectedName ? 'on' : ''}" data-n="${esc(name)}" role="button" tabindex="0" title="Follow ${esc(name)}"><i style="background:${charColor(name)};box-shadow:0 0 8px ${charColor(name)}"></i><b>${esc(name)}</b><small class="muted">[${c.id}] ${esc((c.title || '').slice(0, 40))}</small></div>`
+    `<div class="char ${name === selectedName ? 'on' : ''}" data-n="${esc(name)}" role="button" tabindex="0" title="Follow ${esc(name)}"><i style="background:${charColor(name)};box-shadow:0 0 8px ${charColor(name)}"></i><b>${esc(name)}</b><small class="muted">[${c.id}] ${esc((c.title || '').slice(0, 40))}${!c.pos ? (c.room?.c ? ' · local map' : ' · not mapped yet') : ''}</small></div>`
   ).join('');
   document.querySelectorAll('.char').forEach(element => {
     const pick = () => {
@@ -527,7 +552,7 @@ function setFollow(value) {
   updateFollowControls();
   if (value) {
     const c = live.chars.get(followName());
-    if (c && c.pos) followTo(c.pos,true);
+    if (c && (c.pos || c.room)) { dismissedLiveMap=null; followCharacterLocation(c,true); }
     else toast(live.pinned ? 'Waiting for ' + live.pinned : 'No live character yet - run ;epicmap in Lich');
   }
 }
@@ -618,13 +643,14 @@ function drawArea(){if(!A||!ad.open)return;const c=actx,w=ac.clientWidth,h=ac.cl
   const t=now/1000;for(const [r] of A.rooms){if(!r.c)continue;const zs=roomZone.get(r.id);const hl=selected&&selected.type==='room'&&rooms[selected.i]===r;
     if(zs){const st=zoneStat[zs[0]];c.strokeStyle=st==='in'?'#62f0a4':st==='hot'?'#ff6a55':'#7fa6c9';c.lineWidth=2/A.z;c.strokeRect(r.c[0]-r.c[2]/2,r.c[1]-r.c[2]/2,r.c[2],r.c[2])}
     if(hl){c.strokeStyle='#ffdf9a';c.lineWidth=3/A.z;c.beginPath();c.arc(r.c[0],r.c[1],r.c[2]*(1+.2*Math.sin(t*5)),0,6.283);c.stroke()}
-    for(const [n,ch] of live.chars)if(ch.id===r.id){c.fillStyle=charColor(n);c.beginPath();c.arc(r.c[0],r.c[1],r.c[2]*.6,0,6.283);c.fill()}}
+    for(const [n,ch] of live.chars)if(ch.id===r.id){c.fillStyle=charColor(n);c.beginPath();c.arc(r.c[0],r.c[1],Math.max(r.c[2]*.6,5/A.z),0,6.283);c.fill();c.font=(13/A.z)+'px sans-serif';c.fillText(n,r.c[0]+9/A.z,r.c[1]-9/A.z)}}
   c.restore()}
 let ad_drag=null;ac.addEventListener('pointerdown',e=>{ac.setPointerCapture(e.pointerId);ad_drag={x:e.offsetX,y:e.offsetY,ax:A.x,ay:A.y,m:false}});
 ac.addEventListener('pointermove',e=>{if(!ad_drag)return;const dx=e.offsetX-ad_drag.x,dy=e.offsetY-ad_drag.y;if(Math.abs(dx)+Math.abs(dy)>3)ad_drag.m=true;A.x=ad_drag.ax-dx/A.z;A.y=ad_drag.ay-dy/A.z});
 ac.addEventListener('pointerup',e=>{if(ad_drag&&!ad_drag.m){const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;let best=null,bd=1e9;for(const [r,k] of A.rooms){if(!r.c)continue;const d=Math.hypot(r.c[0]-wx,r.c[1]-wy);if(d<bd&&d<Math.max(r.c[2],12/A.z)){bd=d;best=k}}if(best!=null)select({type:'room',i:best},false)}ad_drag=null});
 ac.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0018);const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;A.z=clamp(A.z*f,.05,8);A.x=wx-(e.offsetX-ac.clientWidth/2)/A.z;A.y=wy-(e.offsetY-ac.clientHeight/2)/A.z},{passive:false});
-$('areaClose').onclick=()=>ad.close();
+ad.addEventListener('close',()=>{const c=A?.followOwner&&live.chars.get(A.followOwner);if(c&&!c.pos&&c.room?.im===A.i)dismissedLiveMap=A.i;});
+$('areaClose').onclick=()=>{if(A?.followOwner)dismissedLiveMap=A.i;ad.close();};
 // Loop
 let lastPaint=-Infinity,lastMini=-Infinity;
 function frame(ts){
