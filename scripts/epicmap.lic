@@ -9,21 +9,24 @@
     ;kill epicmap         Stop tracking
 
   First character hosts the map on 127.0.0.1. The others write
-  their positions to data/epicmap. This reads your room; it does not move you.
+  their positions to data/epicmap. Click-to-travel sends only go2 room IDs
+  to the character selected in the map. Browsing does not move you.
 
       author: Vaelzhar
         game: Gemstone
         tags: mapping, map, live, tracking, utility
-     version: 1.2.6
+     version: 1.2.10
 =end
 
 require 'json'
 require 'socket'
 require 'fileutils'
 require 'uri'
+require 'securerandom'
+require 'timeout'
 
 module EpicMap
-  VERSION   = '1.2.6'
+  VERSION   = '1.2.10'
   TRAIL_MAX = 60
   STALE_SEC = 180
 
@@ -49,12 +52,14 @@ module EpicMap
   }.freeze
 
   class Tracker
-    attr_reader :file
+    attr_reader :file, :session
 
     def initialize(dir, name)
       FileUtils.mkdir_p(dir)
       @file  = File.join(dir, "pos_#{name.gsub(/[^A-Za-z0-9_-]/, '_')}.json")
       @name  = name
+      @dir = dir
+      @session = SecureRandom.hex(16)
       @trail = []
       @last  = nil
     end
@@ -68,7 +73,7 @@ module EpicMap
       @trail.shift while @trail.size > TRAIL_MAX
       @last = id
       title = Array(room.title).first.to_s
-      data = { 'name' => @name, 'id' => id, 'title' => title, 'ts' => Time.now.to_i, 'trail' => @trail }
+      data = { 'name' => @name, 'id' => id, 'title' => title, 'ts' => Time.now.to_i, 'trail' => @trail, 'session' => @session }
       tmp = "#{@file}.tmp"
       File.write(tmp, JSON.generate(data))
       File.rename(tmp, @file) rescue (File.write(@file, JSON.generate(data)); File.delete(tmp) rescue nil)
@@ -79,14 +84,46 @@ module EpicMap
     rescue StandardError
       nil
     end
+
+    # Runs on this character's Lich script thread, never on the HTTP thread.
+    def process_travel
+      request_file = File.join(@dir, "go2_#{@session}.json")
+      return unless File.file?(request_file)
+      request = JSON.parse(File.read(request_file))
+      File.delete(request_file)
+      return unless request['request'].to_s.match?(/\A[0-9a-f]{32}\z/)
+      response = if request['session'] != @session || (Time.now.to_f - request['ts'].to_f).abs > 5
+                   { 'ok' => false, 'error' => 'Travel request expired. Click the destination again.' }
+                 else
+                   yield request['room']
+                 end
+      result = File.join(@dir, "result_#{request['request']}.json")
+      File.write(result + '.tmp', JSON.generate(response))
+      File.rename(result + '.tmp', result)
+    rescue StandardError
+      nil
+    end
+  end
+
+  def self.start_go2(id)
+    return { 'ok' => false, 'error' => 'Invalid room ID.' } unless id.is_a?(Integer) && id.positive? && Room[id]
+    return { 'ok' => false, 'error' => 'go2 is already running on this character. Wait for it to finish.' } if Script.running?('go2')
+    started = Script.start('go2', id.to_s)
+    started ? { 'ok' => true } : { 'ok' => false, 'error' => 'Could not start go2. Check that go2 is installed in Lich.' }
+  rescue StandardError => e
+    { 'ok' => false, 'error' => "Could not start go2: #{e.message}" }
   end
 
   class Server
-    def initialize(root, posdir, port, host = nil)
+    def initialize(root, posdir, port, host = nil, room_validator: nil)
       @host   = host
       @root   = File.expand_path(root)
       @posdir = posdir
       @port   = port
+      @token = SecureRandom.hex(32)
+      @room_validator = room_validator || ->(_id) { false }
+      @travel_lock = Mutex.new
+      @pending = {}
     end
 
     def start
@@ -115,20 +152,45 @@ module EpicMap
 
     def positions
       now = Time.now.to_i
-      Dir.glob(File.join(@posdir, 'pos_*.json')).map do |f|
+      Dir.children(@posdir).grep(/\Apos_.+\.json\z/).map do |filename|
+        f = File.join(@posdir, filename)
         d = JSON.parse(File.read(f)) rescue nil
         d if d && (now - d['ts'].to_i) < STALE_SEC
       end.compact
     end
 
     def handle(c)
-      line = c.gets.to_s
-      method, target = line.split(' ')
-      while (h = c.gets) && h != "\r\n"; end
-      return reply(c, 405, 'text/plain', 'GET only') unless method == 'GET'
+      method = target = nil
+      headers = {}
+      Timeout.timeout(3) do
+        method, target = c.gets(4097).to_s.split(' ')
+        40.times do
+          h = c.gets(4097)
+          break if h.nil? || h == "\r\n"
+          raise ArgumentError, 'Header too long' if h.bytesize > 4096
+          key, value = h.split(':', 2)
+          headers[key.to_s.downcase] = value.to_s.strip
+        end
+      end
+      host = headers['host']
+      return reply(c, 403, MIME['.json'], JSON.generate('error' => 'Local map host required.')) unless ["localhost:#{@port}", "127.0.0.1:#{@port}"].include?(host)
       path = URI.decode_www_form_component(target.to_s.split('?').first.to_s)
+      if path == '/api/go2'
+        return reply(c, 405, MIME['.json'], JSON.generate('error' => 'Use POST for travel.')) unless method == 'POST'
+        unless headers['origin'] == "http://#{host}" && headers['x-epicmap-token'] == @token
+          return reply(c, 403, MIME['.json'], JSON.generate('error' => 'Reload your local map before sending travel commands.'))
+        end
+        length = headers['content-length'].to_s
+        unless headers['content-type'].to_s.split(';').first == 'application/json' && length.match?(/\A\d+\z/) && length.to_i.between?(1, 1024)
+          return reply(c, 400, MIME['.json'], JSON.generate('error' => 'Invalid travel request.'))
+        end
+        raw = Timeout.timeout(3) { c.read(length.to_i) }
+        code, result = travel(JSON.parse(raw))
+        return reply(c, code, MIME['.json'], JSON.generate(result), 'Cache-Control' => 'no-store')
+      end
+      return reply(c, 405, 'text/plain', 'GET only') unless method == 'GET'
       if path == '/api/pos'
-        body = JSON.generate('chars' => positions, 'host' => @host, 'server' => "epicmap #{VERSION}", 'ts' => Time.now.to_i)
+        body = JSON.generate('chars' => positions, 'host' => @host, 'server' => "epicmap #{VERSION}", 'travelToken' => @token, 'ts' => Time.now.to_i)
         return reply(c, 200, MIME['.json'], body, 'Cache-Control' => 'no-store')
       end
       path = '/index.html' if path == '/' || path.empty?
@@ -137,15 +199,47 @@ module EpicMap
         return reply(c, 404, 'text/plain', 'not found')
       end
       reply(c, 200, MIME[File.extname(full).downcase] || 'application/octet-stream', File.binread(full))
+    rescue JSON::ParserError, ArgumentError, Timeout::Error
+      reply(c, 400, MIME['.json'], JSON.generate('error' => 'Invalid or incomplete request.')) rescue nil
     rescue StandardError
       nil
     ensure
       c.close rescue nil
     end
 
+    def travel(request)
+      return [400, { 'error' => 'Invalid travel request.' }] unless request.is_a?(Hash)
+      id, name = request.values_at('room', 'character')
+      return [400, { 'error' => 'Choose a mapped room ID.' }] unless id.is_a?(Integer) && id.positive? && @room_validator.call(id)
+      character = positions.find { |p| p['name'] == name }
+      return [409, { 'error' => 'Selected character is offline. Run ;epicmap on that character.' }] unless character
+      session = character['session'].to_s
+      return [409, { 'error' => 'Restart ;epicmap on the selected character to enable click-to-travel.' }] unless session.match?(/\A[0-9a-f]{32}\z/)
+      reserved = @travel_lock.synchronize { @pending[session] ? false : (@pending[session] = true) }
+      return [409, { 'error' => 'A travel request is already pending for that character.' }] unless reserved
+      request_id = SecureRandom.hex(16)
+      command_file = File.join(@posdir, "go2_#{session}.json")
+      result_file = File.join(@posdir, "result_#{request_id}.json")
+      begin
+        payload = { 'request' => request_id, 'session' => session, 'room' => id, 'ts' => Time.now.to_f }
+        File.write(command_file + '.tmp', JSON.generate(payload))
+        File.rename(command_file + '.tmp', command_file)
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+        until File.file?(result_file)
+          return [409, { 'error' => 'No confirmation from the character. Check the game before retrying, and restart ;epicmap if needed.' }] if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+          sleep 0.025
+        end
+        result = JSON.parse(File.read(result_file))
+        [result['ok'] ? 200 : 409, result.merge('character' => name, 'room' => id)]
+      ensure
+        [command_file, result_file, command_file + '.tmp'].each { |f| File.delete(f) if File.file?(f) }
+        @travel_lock.synchronize { @pending.delete(session) }
+      end
+    end
+
     def reply(c, code, type, body, extra = {})
-      msg = { 200 => 'OK', 404 => 'Not Found', 405 => 'Method Not Allowed' }[code]
-      head = "HTTP/1.1 #{code} #{msg}\r\nContent-Type: #{type}\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\n"
+      msg = { 200 => 'OK', 400 => 'Bad Request', 403 => 'Forbidden', 404 => 'Not Found', 405 => 'Method Not Allowed', 409 => 'Conflict' }[code]
+      head = "HTTP/1.1 #{code} #{msg}\r\nContent-Type: #{type}\r\nContent-Length: #{body.bytesize}\r\nConnection: close\r\nX-Frame-Options: DENY\r\nCross-Origin-Resource-Policy: same-origin\r\n"
       extra.each { |k, v| head << "#{k}: #{v}\r\n" }
       c.write(head + "\r\n")
       c.write(body)
@@ -227,7 +321,7 @@ module EpicMap
     posdir = File.join(data_root, 'epicmap')
     name   = char_name
     tracker = Tracker.new(posdir, name)
-    server  = Server.new(opts[:dir], posdir, opts[:port], name)
+    server  = Server.new(opts[:dir], posdir, opts[:port], name, room_validator: ->(id) { !!Room[id] })
     hosting = File.exist?(File.join(opts[:dir], 'index.html')) && server.start
     url = "http://localhost:#{opts[:port]}"
     if hosting
@@ -257,6 +351,7 @@ module EpicMap
     last_count = -1
     last_beat  = Time.now
     loop do
+      tracker.process_travel { |id| EpicMap.start_go2(id) }
       count = (XMLData.room_count rescue nil)
       if count != last_count || (Time.now - last_beat) > 30
         room = (Room.current rescue nil)

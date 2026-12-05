@@ -18,6 +18,16 @@ Tested locally in a real browser, through a complete ZIP installation, and with 
 
 The Live panel labels local maps and explicitly reports rooms with no map coordinates yet. Those rooms remain visible in the character list, but cannot be drawn accurately without map data. To browse a known room without live tracking, search its room number and open its area map.
 
+## Click-to-travel (1.2.10 local preview)
+
+Select the character you want to move in the top bar, then turn on **Click travel**. Click an exact room on the world map or an original local map to start `;go2 ROOM_ID` on that character. Hunting markers use their recorded go2 destination. Event illustrations and general map pictures open details; choose a room on their local map to travel. **Go there** in room or hunting details also sends the command without enabling click mode. **Copy** still copies it for manual use.
+
+Click travel starts **off** on every reload. Dragging, pinching, cancelled gestures and ordinary browsing do not send commands. An active go2 trip is left running; new requests report that it is busy. The browser reports whether Lich started go2, not whether the destination is reachable or the trip has finished.
+
+**The Lich companion must be updated on every character you want to move.** After updating, run `;kill epicmap` followed by `;epicmap` on the character hosting the map; other characters use `;epicmap noopen` after stopping their old copy. Reload the map with **Ctrl+F5**. The preview is being tested locally before publication; the current public download below remains v1.2.9.
+
+Travel requests are restricted to the local map server, authenticated per server session, and limited to mapped numeric room IDs. They cannot send arbitrary game commands. No travel requests are automatically retried.
+
 ## Windows quick start (1.2.9)
 
 **v1.2.9 adds the illustrated Paid Events guide and keeps your world-map dot visible after closing an event map.** Includes local event following from v1.2.8 and the repaired Windows installer from v1.2.7.
@@ -66,6 +76,7 @@ npm ci
 npx playwright install chromium
 npm run check && npm test && npm run test:browser
 ruby tests/launcher_test.rb
+ruby tests/travel_test.rb
 pwsh -File tests/installer_test.ps1
 ```
 

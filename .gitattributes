@@ -12,6 +12,7 @@
 /package-lock.json        export-ignore
 /screenshots/*.jpg        export-ignore
 /tests/launcher_test.rb   export-ignore
+/tests/travel_test.rb     export-ignore
 /tests/installer_test.ps1 export-ignore
 
 # Start with ;epicmap; OS shortcut associations can otherwise show raw link text.

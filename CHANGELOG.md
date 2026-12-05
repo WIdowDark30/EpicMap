@@ -16,6 +16,20 @@ How to write a section:
 - Releases before 1.2.6 were assembled by hand, and their notes are reproduced
   here for reference.
 
+## [1.2.10] - 2026-12-05 - Click to Travel
+
+### Send go2 from the map
+
+- Add an opt-in Click travel switch for world and original local-map room clicks, plus Go there buttons in room and hunting details.
+- Route numeric go2 destinations to the selected character through the local Lich companion, including characters sharing another character’s server.
+- Acknowledge actual script startup, reject duplicate pending requests and active go2 trips, and provide useful offline, old-companion and connection errors.
+- Require local host and origin checks and a session token. Never accept arbitrary commands, retry automatically, or send commands when dragging or browsing.
+- Preserve paid-event pictures, original map data, local follow and zoom. Verify locally before publication.
+
+### Installation notes
+
+- Update the Lich companion on all characters: stop epicmap, then start it again (other characters can use noopen). Reload the map with Ctrl+F5. Old companion versions cannot send travel commands.
+
 ## [1.2.9] - 2026-12-05 - Paid Events Portal Guide
 
 ### Illustrated event destinations

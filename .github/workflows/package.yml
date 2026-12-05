@@ -82,6 +82,7 @@ jobs:
           set -o pipefail
           ruby -c scripts/epicmap.lic
           ruby tests/launcher_test.rb | tee work/launcher-test.txt
+          ruby tests/travel_test.rb
 
       - name: Build package and release notes
         env:

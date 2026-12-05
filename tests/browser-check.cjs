@@ -93,6 +93,25 @@ fs.mkdirSync(output,{recursive:true});
     await page.keyboard.press('Escape');assert.equal(await page.locator('#areaDlg').evaluate(e=>e.open),false);
     checks.push('Six event illustrations load; the world dot survives Close and Escape; event pictures reopen local maps in every background style');
 
+    await page.evaluate(()=>{
+      window.travelRequests=[];const originalFetch=window.fetch.bind(window);
+      window.fetch=async(url,options)=>{if(url==='/api/go2'){travelRequests.push(JSON.parse(options.body));return new Response(JSON.stringify({ok:true}),{status:200,headers:{'Content-Type':'application/json'}});}return originalFetch(url,options);};
+      const a=EPICMAP;a.live.connected=true;a.live.travelToken='browser-test';a.live.pinned='Event test';a.openArea(278,36652);
+    });
+    await page.waitForTimeout(150);
+    const roomPoint=await page.evaluate(()=>{const r=EPICMAP.rooms[EPICMAP.byId.get(36652)],b=document.getElementById('areaCanvas').getBoundingClientRect();return[b.left+b.width/2+(r.c[0]-A.x)*A.z,b.top+b.height/2+(r.c[1]-A.y)*A.z];});
+    await page.mouse.click(...roomPoint);assert.equal(await page.evaluate(()=>travelRequests.length),0);
+    await page.keyboard.press('Escape');await page.locator('#btnTravel').click();
+    assert.equal(await page.locator('#btnTravel').getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>EPICMAP.openArea(278,36652));await page.waitForTimeout(100);
+    await page.mouse.move(...roomPoint);await page.mouse.down();await page.mouse.move(roomPoint[0]+90,roomPoint[1]+30,{steps:5});await page.mouse.up();
+    assert.equal(await page.evaluate(()=>travelRequests.length),0);
+    const draggedPoint=await page.evaluate(()=>{const r=EPICMAP.rooms[EPICMAP.byId.get(36652)],b=document.getElementById('areaCanvas').getBoundingClientRect();return[b.left+b.width/2+(r.c[0]-A.x)*A.z,b.top+b.height/2+(r.c[1]-A.y)*A.z];});
+    await page.mouse.click(...draggedPoint);
+    assert.deepEqual(await page.evaluate(()=>travelRequests),[{room:36652,character:'Event test'}]);
+    await page.keyboard.press('Escape');await page.locator('#btnTravel').click();
+    checks.push('Opt-in local-map clicks request go2 for the selected character; browsing and real mouse drags send no commands (simulated Lich transport)');
+
     await page.evaluate(()=>{EPICMAP.S.follow=false;EPICMAP.live.chars.clear();EPICMAP.live.pinned=null;EPICMAP.live.host=null;EPICMAP.updateFollowControls();EPICMAP.restoreView(EPICMAP.defaultView());});
     await page.locator('[data-tab="hunt"]').click();await page.waitForTimeout(150);
     await page.mouse.move(800,950);

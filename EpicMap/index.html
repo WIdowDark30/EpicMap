@@ -21,6 +21,7 @@
     <button id="btnFollow" class="follow" title="Follow character (F)">◎ Follow</button>
     <button id="btnHome" title="World view (H)">⌂</button>
     <button id="btnEvents" title="Show the paid-events portal guide">Events</button>
+    <button id="btnTravel" aria-pressed="false" title="Enable room clicks to run go2 for the selected character">Click travel: off</button>
   </div>
 </header>
 
@@ -71,6 +72,7 @@
     <label class="chk"><input type="checkbox" id="optTrail" checked> Show path trail</label>
     <label class="chk"><input type="checkbox" id="optAutoArea" checked> Zoom to room level when enabling Follow</label>
     <p class="fine">Movement keeps your chosen zoom. Drag to look around without turning Follow off; the next character move resumes following. Use F to pause it.</p>
+    <p class="fine">To move in game, select a character above and turn on <b>Click travel</b>. Click a room on the world or local map, or a hunting marker with a known destination. <b>Go there</b> in room details also runs go2. Existing go2 trips are not interrupted. Click travel starts off every time you reload.</p>
     <label class="chk" for="trailFade">Trail fades after
       <select id="trailFade">
         <option value="30">30 seconds</option><option value="60">1 minute</option>

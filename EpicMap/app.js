@@ -1,4 +1,4 @@
-/* Elanthia Epic Map — read-only viewer. Never sends game commands. */
+/* Elanthia Epic Map — local Lich tracking and explicitly enabled click-to-travel. */
 'use strict';
 const G=window.GS4MAP, $=id=>document.getElementById(id);
 const K=G.meta.K, WORLD_W=G.meta.baseW*K, WORLD_H=G.meta.baseH*K;
@@ -462,6 +462,7 @@ async function poll() {
     const data = await response.json();
     live.connected = true;
     live.host = data.host;
+    live.travelToken = typeof data.travelToken==='string' ? data.travelToken : null;
     live.lastOk = Date.now();
     const characters = data.chars || [];
     const online = new Set(characters.filter(c => c.id != null).map(c => c.name));
@@ -470,6 +471,7 @@ async function poll() {
     renderLivePanel();
     liveStatus(true, data);
   } catch (_) {
+    live.connected=false;live.travelToken=null;
     liveStatus(false);
   }
   setTimeout(poll, 700);
@@ -499,7 +501,30 @@ function startDemo(){const start=byId.get(+(new URLSearchParams(location.search)
   setInterval(()=>{const opts=(cur.w||[]).map(id=>rooms[byId.get(id)]).filter(r=>r&&r.xy&&!r.ax&&r!==prev);const nx=opts.length?opts[Math.floor(Math.random()*opts.length)]:prev;if(!nx)return;prev=cur;cur=nx;setCharPos('Vaelzhar (demo)',cur.id,cur.t);liveStatus(true,{chars:[1]})},1100)}
 // Selection & details
 function selXY(s){if(s.type==='event')return eventGuide.events[s.i].anchor.map(v=>v*K);if(s.type==='room')return roomXY(rooms[s.i]);if(s.type==='zone'){const z=zones[s.i];return z.x!=null?[z.x,z.y]:null}if(s.type==='town')return [s.t.x,s.t.y];if(s.type==='image'){const im=images[s.i];return im.x!=null?[im.x+im.w*im.s/2,im.y+im.h*im.s/2]:null}return null}
-function go2Box(id){return `<div class="go2"><code>;go2 ${id}</code><button data-copy=";go2 ${id}">Copy</button></div>`}
+let clickTravel=false,travelPending=false;
+function setClickTravel(enabled){
+  if(enabled&&(!live.connected||!live.travelToken)){toast('Restart ;epicmap with the updated Lich script, then reload this map.');return;}
+  clickTravel=enabled;$('btnTravel').classList.toggle('on',enabled);$('btnTravel').setAttribute('aria-pressed',String(enabled));
+  $('btnTravel').textContent=enabled?'Click travel: ON':'Click travel: off';
+  toast(enabled?'Room clicks now run go2 for '+(followName()||'the selected character')+'.':'Click travel off. Room clicks only inspect.');
+}
+$('btnTravel').onclick=()=>setClickTravel(!clickTravel);
+async function requestGo2(id){
+  if(travelPending){toast('Waiting for the previous travel request.');return false;}
+  const character=followName();
+  if(!Number.isInteger(id)||!byId.has(id)){toast('This location has no mapped go2 destination. Open its local map and choose a room.');return false;}
+  if(!character||!live.connected||!live.travelToken){toast('Connect the selected character with the updated ;epicmap script first.');return false;}
+  travelPending=true;
+  try{
+    const response=await fetch('/api/go2',{method:'POST',headers:{'Content-Type':'application/json','X-EpicMap-Token':live.travelToken},body:JSON.stringify({room:id,character}),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(6000):undefined});
+    let result;try{result=await response.json();}catch(_){throw Error('Restart ;epicmap with the updated Lich script, then reload the map.');}
+    if(!response.ok||!result.ok)throw Error(result.error||'Lich could not start go2.');
+    toast('Started ;go2 '+id+' on '+character);return true;
+  }catch(error){toast(['TimeoutError','AbortError','TypeError'].includes(error.name)?'No confirmation from Lich. Check the game before clicking again.':error.message||'Could not reach Lich. Check the game before trying again.');return false;}
+  finally{travelPending=false;}
+}
+function travelSelection(s){if(!clickTravel)return;if(s.type==='room')requestGo2(rooms[s.i].id);else if(s.type==='zone')requestGo2(zones[s.i].go);}
+function go2Box(id){return `<div class="go2"><code>;go2 ${id}</code><button data-go2="${id}">Go there</button><button data-copy=";go2 ${id}">Copy</button></div>`}
 function crChips(cr){return `<div class="chips">${cr.map(c=>`<span class="chip ${crStatus(c.lv)}" title="${c.src==='gswiki'?'Level from gswiki':'Level from huntplan.lic (no gswiki page found)'}">${c.url?`<a href="${c.url}" target="_blank">${esc(c.n)}</a>`:esc(c.n)} · ${c.lv}${c.src==='gswiki'?'':' *'}</span>`).join('')}</div>`}
 function select(s,flyThere=true){selected=s;const d=$('detail');let h='';
   if(s.type==='room'){const r=rooms[s.i];const im=r.im!=null?images[r.im]:null;const zs=(roomZone.get(r.id)||[]).map(i=>zones[i]);
@@ -523,7 +548,8 @@ function select(s,flyThere=true){selected=s;const d=$('detail');let h='';
   d.innerHTML=h;$('right').classList.remove('closed');
   if(flyThere){const p=selXY(s);if(p){const zz=s.type==='room'?Math.max(cam.z,1.4):s.type==='zone'?Math.max(cam.z,0.35):s.type==='image'?0.3:0.12;flyTo(p[0],p[1],zz)}}}
 function barHTML(z){const lo=Math.min(S.lvMin,z.lo)-3,hi=Math.max(S.lvMax,z.hi)+3,sc=v=>(v-lo)/(hi-lo)*100;return `<i class="rng" style="left:${sc(S.lvMin)}%;width:${sc(S.lvMax)-sc(S.lvMin)}%"></i><i class="z" style="left:${sc(z.lo)}%;width:${Math.max(1.5,sc(z.hi)-sc(z.lo))}%"></i>`}
-document.addEventListener('click',e=>{const t=e.target.closest('[data-copy],[data-area],[data-zone],[data-room]');if(!t)return;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-copy],[data-go2],[data-area],[data-zone],[data-room]');if(!t)return;
+  if(t.dataset.go2!=null){e.preventDefault();requestGo2(+t.dataset.go2);return;}
   if(t.dataset.copy){copy(t.dataset.copy);return}e.preventDefault();
   if(t.dataset.area!=null)openArea(+t.dataset.area);else if(t.dataset.zone!=null)select({type:'zone',i:+t.dataset.zone});else if(t.dataset.room)select({type:'room',i:byId.get(+t.dataset.room)})});
 function copy(txt) {
@@ -564,7 +590,7 @@ cv.addEventListener('pointermove',e=>{const [x,y]=screenToCanvas(e.clientX,e.cli
   if(drag){const dx=x-drag.x,dy=y-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;tgt.x=drag.cx-dx/cam.z;tgt.y=drag.cy-dy/cam.z;cam.x=tgt.x;cam.y=tgt.y;fly=null;return}
   hover=hit(x,y);const tip=$('tip');if(hover){tip.style.display='block';tip.innerHTML=hover.html;tip.style.left=(e.clientX+16)+'px';tip.style.top=(e.clientY+14)+'px';cv.style.cursor='pointer'}else{tip.style.display='none';cv.style.cursor=''}
   const [wx,wy]=s2w(x,y);$('coords').textContent=`${Math.round(wx/K)}, ${Math.round(wy/K)} · zoom ${cam.z.toFixed(3)}`});
-function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){cv.classList.remove('drag');if(drag&&!moved){const [x,y]=screenToCanvas(e.clientX,e.clientY);const h=hit(x,y);if(h)select(h.sel,h.sel.type!=='room')}drag=null}}
+function endPtr(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){cv.classList.remove('drag');if(drag&&!moved&&e.type!=='pointercancel'){const [x,y]=screenToCanvas(e.clientX,e.clientY);const h=hit(x,y);if(h){select(h.sel,h.sel.type!=='room');travelSelection(h.sel);}}drag=null}}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=screenToCanvas(e.clientX,e.clientY);const f=Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.0016));zoomAt(x,y,f)},{passive:false});
 cv.addEventListener('dblclick',e=>{const [x,y]=screenToCanvas(e.clientX,e.clientY);zoomAt(x,y,2.4)});
@@ -686,7 +712,8 @@ function drawArea(){if(!A||!ad.open)return;const c=actx,w=ac.clientWidth,h=ac.cl
   c.restore()}
 let ad_drag=null;ac.addEventListener('pointerdown',e=>{ac.setPointerCapture(e.pointerId);ad_drag={x:e.offsetX,y:e.offsetY,ax:A.x,ay:A.y,m:false}});
 ac.addEventListener('pointermove',e=>{if(!ad_drag)return;const dx=e.offsetX-ad_drag.x,dy=e.offsetY-ad_drag.y;if(Math.abs(dx)+Math.abs(dy)>3)ad_drag.m=true;A.x=ad_drag.ax-dx/A.z;A.y=ad_drag.ay-dy/A.z});
-ac.addEventListener('pointerup',e=>{if(ad_drag&&!ad_drag.m){const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;let best=null,bd=1e9;for(const [r,k] of A.rooms){if(!r.c)continue;const d=Math.hypot(r.c[0]-wx,r.c[1]-wy);if(d<bd&&d<Math.max(r.c[2],12/A.z)){bd=d;best=k}}if(best!=null)select({type:'room',i:best},false)}ad_drag=null});
+ac.addEventListener('pointerup',e=>{if(ad_drag&&!ad_drag.m){const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;let best=null,bd=1e9;for(const [r,k] of A.rooms){if(!r.c)continue;const d=Math.hypot(r.c[0]-wx,r.c[1]-wy);if(d<bd&&d<Math.max(r.c[2],12/A.z)){bd=d;best=k}}if(best!=null){const s={type:'room',i:best};select(s,false);travelSelection(s);}}ad_drag=null});
+ac.addEventListener('pointercancel',()=>{ad_drag=null;});
 ac.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0018);const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;A.z=clamp(A.z*f,.05,8);A.x=wx-(e.offsetX-ac.clientWidth/2)/A.z;A.y=wy-(e.offsetY-ac.clientHeight/2)/A.z},{passive:false});
 function dismissArea(){
   if(A?.followOwner)dismissedLiveMap=localDismissKey(A.i);
