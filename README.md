@@ -18,21 +18,21 @@ Tested locally in a real browser, through a complete ZIP installation, and with 
 
 The Live panel labels local maps and explicitly reports rooms with no map coordinates yet. Those rooms remain visible in the character list, but cannot be drawn accurately without map data. To browse a known room without live tracking, search its room number and open its area map.
 
-## Click-to-travel (1.2.10 local preview)
+## Click-to-travel (new in 1.2.10)
 
 Select the character you want to move in the top bar, then turn on **Click travel**. Click an exact room on the world map or an original local map to start `;go2 ROOM_ID` on that character. Hunting markers use their recorded go2 destination. Event illustrations and general map pictures open details; choose a room on their local map to travel. **Go there** in room or hunting details also sends the command without enabling click mode. **Copy** still copies it for manual use.
 
 Click travel starts **off** on every reload. Dragging, pinching, cancelled gestures and ordinary browsing do not send commands. An active go2 trip is left running; new requests report that it is busy. The browser reports whether Lich started go2, not whether the destination is reachable or the trip has finished.
 
-**The Lich companion must be updated on every character you want to move.** After updating, run `;kill epicmap` followed by `;epicmap` on the character hosting the map; other characters use `;epicmap noopen` after stopping their old copy. Reload the map with **Ctrl+F5**. The preview is being tested locally before publication; the current public download below remains v1.2.9.
+**The Lich companion must be updated on every character you want to move.** After updating, run `;kill epicmap` followed by `;epicmap` on the character hosting the map; other characters use `;epicmap noopen` after stopping their old copy. Reload the map with **Ctrl+F5**. Tested locally with browser clicks, the local Ruby bridge and a complete ZIP installation before publication.
 
 Travel requests are restricted to the local map server, authenticated per server session, and limited to mapped numeric room IDs. They cannot send arbitrary game commands. No travel requests are automatically retried.
 
-## Windows quick start (1.2.9)
+## Windows quick start (1.2.10)
 
-**v1.2.9 adds the illustrated Paid Events guide and keeps your world-map dot visible after closing an event map.** Includes local event following from v1.2.8 and the repaired Windows installer from v1.2.7.
+**v1.2.10 adds click-to-travel for the selected character.** Includes the illustrated Paid Events guide, local event following and the repaired Windows installer. Update both the web map and `scripts/epicmap.lic`.
 
-1. [**Download EpicMap v1.2.9 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.9/epicmap-v1.2.9-windows.zip).
+1. [**Download EpicMap v1.2.10 — complete Windows ZIP**](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.10/epicmap-v1.2.10-windows.zip).
 2. Right-click the ZIP and choose **Extract All**. Open the extracted folder and double-click **Install-EpicMap.cmd**. Keep the whole extracted package together.
 3. Choose the Lich installation you actually use: the folder containing **lich.rbw** and **scripts**. **Ruby4Lich5 is the Ruby runtime folder, not the Lich installation.** You can enter a listed number or paste a folder path, a path to lich.rbw, or its scripts folder. If you extracted directly into Lich, setup recognizes that installation.
 4. Wait for **SUCCESS: EpicMap installed and verified**. Setup prints the exact **scripts/epicmap.lic** path. Then in game run `;kill epicmap`, followed by `;epicmap`. Other characters use `;epicmap noopen`. Reload an open map tab with **Ctrl+F5**.
