@@ -649,7 +649,7 @@ let ad_drag=null;ac.addEventListener('pointerdown',e=>{ac.setPointerCapture(e.po
 ac.addEventListener('pointermove',e=>{if(!ad_drag)return;const dx=e.offsetX-ad_drag.x,dy=e.offsetY-ad_drag.y;if(Math.abs(dx)+Math.abs(dy)>3)ad_drag.m=true;A.x=ad_drag.ax-dx/A.z;A.y=ad_drag.ay-dy/A.z});
 ac.addEventListener('pointerup',e=>{if(ad_drag&&!ad_drag.m){const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;let best=null,bd=1e9;for(const [r,k] of A.rooms){if(!r.c)continue;const d=Math.hypot(r.c[0]-wx,r.c[1]-wy);if(d<bd&&d<Math.max(r.c[2],12/A.z)){bd=d;best=k}}if(best!=null)select({type:'room',i:best},false)}ad_drag=null});
 ac.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0018);const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;A.z=clamp(A.z*f,.05,8);A.x=wx-(e.offsetX-ac.clientWidth/2)/A.z;A.y=wy-(e.offsetY-ac.clientHeight/2)/A.z},{passive:false});
-ad.addEventListener('close',()=>{const c=A?.followOwner&&live.chars.get(A.followOwner);if(c&&!c.pos&&c.room?.im===A.i)dismissedLiveMap=A.i;});
+ad.addEventListener('cancel',()=>{if(A?.followOwner)dismissedLiveMap=A.i;});
 $('areaClose').onclick=()=>{if(A?.followOwner)dismissedLiveMap=A.i;ad.close();};
 // Loop
 let lastPaint=-Infinity,lastMini=-Infinity;
