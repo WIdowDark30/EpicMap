@@ -4,6 +4,10 @@ Interactive GemStone IV world map with connected areas, hunting level filters, l
 
 [Download the latest release](https://github.com/WIdowDark30/EpicMap/releases/latest)
 
+![EpicMap v1.2.9 Paid Events guide showing six illustrated destinations and a character marker on The Inquisitor](screenshots/11_paid_events_guide.png)
+
+**Six event destinations, one world map.** The Inquisitor, Duskruin, Ebon Gate, Rumor Woods, Trials of Lumnis and Reim each have their own artwork, event details and original local maps.
+
 ## Event maps and live tracking
 
 **New in 1.2.9: Paid Events portal guide.** Click **Events** to visit the illustrated inset over the southeastern water. It includes The Inquisitor (Brayern Isle / Nyessem), Duskruin, Ebon Gate, Rumor Woods / Summit Academy, Trials of Lumnis, and Reim. Click a picture for researched event details, source links and original local maps. These are symbolic display locations, not new travel routes or claims about Elanthia’s geography. Existing mainland maps remain intact.
@@ -91,7 +95,12 @@ Open **Layers → Preferences** to enable or disable automatic saving, **Save no
 ### World map
 Explore Elanthia and see hunting areas highlighted for your selected level range.
 
-![EpicMap world map with glowing in-range hunting areas](https://github.com/WIdowDark30/EpicMap/releases/download/v1.2.5/epicmap-v1.2.5-preview.png)
+![EpicMap v1.2.9 world map with hunting highlights and the Paid Events area over the southeastern water](screenshots/10_world_paid_events.png)
+
+### Event maps and your character marker
+Follow your exact room on the original Nyessem map, including Brayern Isle. Close the local map to see your character on The Inquisitor picture in the Paid Events area, even while standing still. Click **Events** to zoom into the illustrated guide shown at the top of this page.
+
+![EpicMap v1.2.9 Nyessem local map with a live character marker on Brayern Isle](screenshots/12_nyessem_live_marker.png)
 
 ### Hunting finder
 Filter hunting areas by level and region, inspect creatures, and copy a `;go2` command.
@@ -108,4 +117,4 @@ Switch to a tilted perspective to explore how towns and area maps connect.
 
 ![EpicMap tilted view showing connected area maps](screenshots/07_tilt_3d.jpg)
 
-The world overview screenshot shows v1.2.5; the other examples are from v1.2.1. Visible layers and settings can differ from the default view. Map artwork and data credits are included in the release README.
+The event guide, world overview and Nyessem screenshots show v1.2.9 with an example character. The hunting finder, multiple-character tracking and tilted-view examples are from v1.2.1. Visible layers and settings can differ from the default view. Map artwork and data credits are included in the release README.
