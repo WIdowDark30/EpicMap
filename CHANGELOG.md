@@ -16,6 +16,15 @@ How to write a section:
 - Releases before 1.2.6 were assembled by hand, and their notes are reproduced
   here for reference.
 
+## [1.2.9] - 2026-12-05 - Paid Events Portal Guide
+
+### Illustrated event destinations
+
+- Add a symbolic southeastern-water inset for The Inquisitor, Duskruin, Ebon Gate, Rumor Woods, Trials of Lumnis and Reim, with separate researched illustrations and source-linked descriptions.
+- Keep a world-map and minimap marker on the appropriate event picture when the local map closes, including when standing still. Close and Escape keep the local map dismissed throughout that event until Follow is selected again.
+- Retain original map geography, room data, local zoom, hunting features and mainland tracking. Do not draw fictional travel trails through the portal guide.
+- Validate the new guide and all six images in the installer and release archive. This candidate is tested locally before publication.
+
 ## [1.2.8] - 2026-12-05 - Event Map Following
 
 ### Follow event and pocket maps

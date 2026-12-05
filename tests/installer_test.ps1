@@ -15,7 +15,8 @@ function New-Package([string]$Root, [switch]$Nested) {
     if ($Nested) { $map = Join-Path $map 'EpicMap' }
     New-Item -ItemType Directory -Path (Join-Path $map 'maps') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $Root 'scripts') -Force | Out-Null
-    foreach ($name in @('index.html','app.js','gs4map-data.js','style.css','panels.js','preference-store.js','preferences.js','readability.js','world-map.js')) { Set-Content -LiteralPath (Join-Path $map $name) -Value "new $name" }
+    New-Item -ItemType Directory -Path (Join-Path $map 'events') -Force | Out-Null
+    foreach ($name in @('index.html','app.js','gs4map-data.js','style.css','panels.js','preference-store.js','preferences.js','readability.js','world-map.js','paid-events.js','events/inquisitor.png','events/duskruin.png','events/ebon-gate.png','events/rumor-woods.png','events/lumnis.png','events/reim.png')) { Set-Content -LiteralPath (Join-Path $map $name) -Value "new $name" }
     Set-Content -LiteralPath (Join-Path $map 'maps/test.webp') -Value 'image fixture'
     Copy-Item -LiteralPath (Join-Path $repo 'scripts/epicmap.lic') -Destination (Join-Path $Root 'scripts/epicmap.lic')
     return $Root

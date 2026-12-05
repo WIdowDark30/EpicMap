@@ -34,7 +34,7 @@ module.exports = function load(file) {
       createElement:()=>new Element(),querySelectorAll:()=>[],addEventListener(){},execCommand(){return true},body:new Element('body')},
     flushFrames(t=0){for(const f of frames.splice(0))f(t)}};
   vm.createContext(sandbox);
-  for(const name of ['gs4map-data.js','readability.js','preference-store.js','world-map.js']){
+  for(const name of ['gs4map-data.js','readability.js','preference-store.js','world-map.js','paid-events.js']){
     const helper=path.join(path.dirname(file),name);
     if(fs.existsSync(helper))vm.runInContext(fs.readFileSync(helper,'utf8'),sandbox);
   }

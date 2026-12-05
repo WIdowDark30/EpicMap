@@ -6,7 +6,11 @@ Interactive GemStone IV world map with connected areas, hunting level filters, l
 
 ## Event maps and live tracking
 
-Brayern Isle is included on the **Nyessem** local map. Enable **Follow** and select your character: maps without a world-overview position now open automatically and follow your room on the local artwork. Your local zoom is preserved as you move, including Beach, Jungle Path and Cliffside Watch (#36652). Closing the local map keeps it closed while you browse; click Follow again to reopen it. Returning to a world-mapped room resumes world following.
+**1.2.9 preview: Paid Events portal guide.** Click **Events** to visit the illustrated inset over the southeastern water. It includes The Inquisitor (Brayern Isle / Nyessem), Duskruin, Ebon Gate, Rumor Woods / Summit Academy, Trials of Lumnis, and Reim. Click a picture for researched event details, source links and original local maps. These are symbolic display locations, not new travel routes or claims about Elanthia’s geography. Existing mainland maps remain intact.
+
+Enable **Follow** and select your character to follow their exact room on event artwork. Closing with **Close ×** or **Escape** reveals your dot on the event picture immediately, even if you stand still. It stays on the world map as you move through that event; click Follow again to reopen the local map. Brayern Isle is included on **Nyessem**, including Beach, Jungle Path and Cliffside Watch (#36652). Local zoom is preserved. Returning to a mainland room resumes world following.
+
+The preview is being tested locally before publication; the download below is the current published release, v1.2.8.
 
 The Live panel labels local maps and explicitly reports rooms with no map coordinates yet. Those rooms remain visible in the character list, but cannot be drawn accurately without map data. To browse a known room without live tracking, search its room number and open its area map.
 

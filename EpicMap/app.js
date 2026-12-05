@@ -3,6 +3,8 @@
 const G=window.GS4MAP, $=id=>document.getElementById(id);
 const K=G.meta.K, WORLD_W=G.meta.baseW*K, WORLD_H=G.meta.baseH*K;
 const rooms=G.rooms, images=G.images, zones=G.zones;
+const eventGuide=window.EpicEvents,eventIndex=eventGuide.buildIndex(images);
+const eventForRoom=r=>r&&eventIndex.get(r.im);
 const byId=new Map(); rooms.forEach((r,i)=>{byId.set(r.id,i)});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, smooth=t=>t*t*(3-2*t);
@@ -188,6 +190,7 @@ function draw() {
   }
   ctx.restore();
 
+  drawEvents();
   if(S.layers.base&&S.worldStyle!=='original'&&S.layers.areaLabels&&z<.12){
     for(const[text,x,y,size]of window.EpicWorldMap.labels){const[sx,sy]=w2s(x*K,y*K);
       if(sx<0||sy<0||sx>W||sy>H)continue;
@@ -233,6 +236,33 @@ function draw() {
 }
 
 // Live tracking
+function drawEvents(){
+  const b=eventGuide.bounds,[x,y]=w2s(b.x*K,b.y*K),scale=cam.z*K;
+  if(x>W||y>H||x+b.w*scale<0||y+b.h*scale<0)return;
+  ctx.save();ctx.fillStyle='#081e2bea';ctx.strokeStyle='#bda16b';ctx.lineWidth=1;
+  ctx.fillRect(x,y,b.w*scale,b.h*scale);ctx.strokeRect(x,y,b.w*scale,b.h*scale);
+  ctx.textAlign='center';ctx.fillStyle='#f0dbac';ctx.font=`600 ${Math.min(24,Math.max(11,12*scale))}px Georgia`;
+  ctx.fillText('PAID EVENTS',x+b.w*scale/2,y+14*scale);
+  ctx.font=`${Math.min(13,Math.max(8,6*scale))}px Segoe UI`;ctx.fillStyle='#b5cbd5';
+  ctx.fillText('Portal guide · symbolic locations',x+b.w*scale/2,y+24*scale);
+  for(const e of eventGuide.events){
+    const [ex,ey]=w2s(e.x*K,e.y*K),ew=e.w*scale,eh=e.h*scale;
+    const art=getImg(e.art);ctx.fillStyle='#163544';ctx.fillRect(ex,ey,ew,eh);
+    if(art){const sh=art.width*e.h/e.w;ctx.drawImage(art,0,(art.height-sh)/2,art.width,sh,ex,ey,ew,eh);}
+    ctx.fillStyle='#071724e8';ctx.fillRect(ex,ey+eh-15*scale,ew,15*scale);
+    ctx.strokeStyle=e.color;ctx.strokeRect(ex,ey,ew,eh);ctx.fillStyle='#fff1ce';
+    ctx.font=`600 ${Math.min(20,Math.max(9,8*scale))}px Georgia`;
+    ctx.fillText(e.name,ex+ew/2,ey+eh-5*scale,ew-4);
+  }
+  ctx.restore();
+}
+function showEvents(maxZoom=.11){
+  const b=eventGuide.bounds,left=$('left').hidden?0:Math.min($('left').getBoundingClientRect().width,W*.3),right=$('right').classList.contains('closed')?0:Math.min($('right').getBoundingClientRect().width,W*.3);
+  const z=Math.max(ZMIN,Math.min((W-left-right-80)/(b.w*K),(H-180)/(b.h*K),maxZoom));
+  flyTo((b.x+b.w/2)*K-(left-right)/2/z,(b.y+b.h/2)*K,z,900);
+}
+$('btnEvents').onclick=()=>showEvents();
+
 const live={chars:new Map(),connected:false,lastOk:0,colors:['#ff3df2','#3df2ff','#ffd93d','#7dff6a','#ff8a3d']};
 function charColor(name) {
   let h = 0;
@@ -247,7 +277,7 @@ function drawLive(labels,t){for(const [name,c] of live.chars){if(!c.pos)continue
   if(S.fx)for(let k=0;k<3;k++){const ph=((t*0.8+k/3)%1);ctx.strokeStyle=col;ctx.globalAlpha=(1-ph)*.8;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,8+ph*38,0,6.283);ctx.stroke()}
   ctx.globalAlpha=1;if(S.fx)ctx.drawImage(GLOW.you,sx-26,sy-26,52,52);
   ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx,sy-11);ctx.lineTo(sx+8,sy+7);ctx.lineTo(sx,sy+3);ctx.lineTo(sx-8,sy+7);ctx.closePath();ctx.fill();ctx.stroke();
-  labels.push({x:sx,y:sy-22,text:name+(c.inside?' (inside)':''),pri:9,col:'#ffd6fb',size:13,serif:true})}}
+  labels.push({x:sx,y:sy-22,text:name+(c.event?' · '+c.event.name:c.inside?' (inside)':''),pri:9,col:'#ffd6fb',size:13,serif:true})}}
 // Keep step ages when the server repeats its recent-room list.
 function syncTrail(c, incoming, timestamp) {
   const previous = c.trail || [];
@@ -279,9 +309,10 @@ function visibleTrail(c, timestamp = Date.now()) {
 }
 
 function drawTrail(c, color) {
+  if(c.event)return; // A portal inset is not a walkable path across Elanthia.
   const pts = visibleTrail(c).map(step => {
     const room = rooms[byId.get(step.id)];
-    const point = room && roomXY(room);
+    const point = room && !eventForRoom(room) && roomXY(room);
     return point ? { point, alpha: step.alpha } : null;
   }).filter(Boolean);
   if (!pts.length) return;
@@ -338,7 +369,8 @@ function setCharPos(name, id, title, trail) {
     c.title = title;
     c.moved = performance.now();
     const r = rooms[byId.get(id)];
-    c.pos = r ? roomXY(r) : null;
+    c.event = eventForRoom(r) || null;
+    c.pos = c.event ? c.event.anchor.map(v=>v*K) : r ? roomXY(r) : null;
     c.disp = null;
     c.inside = r && !r.xy;
     c.room = r;
@@ -348,10 +380,11 @@ function setCharPos(name, id, title, trail) {
 }
 // Event/pocket maps have local coordinates even when there is no world anchor.
 let dismissedLiveMap = null;
+function localDismissKey(i){return eventIndex.has(i)?'event:'+eventIndex.get(i).id:i;}
 function followCharacterLocation(c, initial=false) {
   const r=c.room, im=r&&r.im!=null?images[r.im]:null;
-  if (r && !c.pos && r.c && im) {
-    if (!initial && dismissedLiveMap===r.im) return;
+  if (r && (!c.pos || c.event) && r.c && im) {
+    if (!initial && dismissedLiveMap===localDismissKey(r.im)) {if(c.pos)followTo(c.pos,false);return;}
     if (ad_drag || drag || pinch) return;
     if (!ad.open || !A || A.i!==r.im || A.followOwner!==followName()) {
       openArea(r.im,r.id);
@@ -399,9 +432,9 @@ function updateFollowControls() {
     ? (S.follow ? 'Following: ' : 'Selected: ') + target + (S.follow ? '' : ' (follow paused)')
     : live.pinned ? 'Waiting for ' + live.pinned + ' to connect.' : 'No live characters yet.';
   const current=target&&live.chars.get(target);
-  if(current && !current.pos) {
+  if(current && (!current.pos || current.event)) {
     const r=current.room, im=r&&r.im!=null?images[r.im]:null;
-    $('followStatus').textContent += im&&r.c ? ' · Local map: '+im.label : ' · Room #'+current.id+' has no map coordinates yet.';
+    $('followStatus').textContent += im&&r.c ? ' · Local map: '+im.label+(current.event?' · Paid Events portal guide':'') : ' · Room #'+current.id+' has no map coordinates yet.';
   }
 }
 
@@ -465,7 +498,7 @@ function startDemo(){const start=byId.get(+(new URLSearchParams(location.search)
   live.chars.set('Vaelzhar (demo)',{trail:[],pos:null,id:null});
   setInterval(()=>{const opts=(cur.w||[]).map(id=>rooms[byId.get(id)]).filter(r=>r&&r.xy&&!r.ax&&r!==prev);const nx=opts.length?opts[Math.floor(Math.random()*opts.length)]:prev;if(!nx)return;prev=cur;cur=nx;setCharPos('Vaelzhar (demo)',cur.id,cur.t);liveStatus(true,{chars:[1]})},1100)}
 // Selection & details
-function selXY(s){if(s.type==='room')return roomXY(rooms[s.i]);if(s.type==='zone'){const z=zones[s.i];return z.x!=null?[z.x,z.y]:null}if(s.type==='town')return [s.t.x,s.t.y];if(s.type==='image'){const im=images[s.i];return im.x!=null?[im.x+im.w*im.s/2,im.y+im.h*im.s/2]:null}return null}
+function selXY(s){if(s.type==='event')return eventGuide.events[s.i].anchor.map(v=>v*K);if(s.type==='room')return roomXY(rooms[s.i]);if(s.type==='zone'){const z=zones[s.i];return z.x!=null?[z.x,z.y]:null}if(s.type==='town')return [s.t.x,s.t.y];if(s.type==='image'){const im=images[s.i];return im.x!=null?[im.x+im.w*im.s/2,im.y+im.h*im.s/2]:null}return null}
 function go2Box(id){return `<div class="go2"><code>;go2 ${id}</code><button data-copy=";go2 ${id}">Copy</button></div>`}
 function crChips(cr){return `<div class="chips">${cr.map(c=>`<span class="chip ${crStatus(c.lv)}" title="${c.src==='gswiki'?'Level from gswiki':'Level from huntplan.lic (no gswiki page found)'}">${c.url?`<a href="${c.url}" target="_blank">${esc(c.n)}</a>`:esc(c.n)} · ${c.lv}${c.src==='gswiki'?'':' *'}</span>`).join('')}</div>`}
 function select(s,flyThere=true){selected=s;const d=$('detail');let h='';
@@ -482,6 +515,9 @@ function select(s,flyThere=true){selected=s;const d=$('detail');let h='';
     ${im?`<h5>Area map</h5><button data-area="${z.im}">Open “${esc(im.label)}” map ↗</button>`:''}`}
   else if(s.type==='town'){const near=zones.map((z,i)=>[z,i]).filter(([z])=>z.x!=null&&Math.hypot(z.x-s.t.x,z.y-s.t.y)<K*70).sort((a,b)=>zoneScore(b[0])-zoneScore(a[0])).slice(0,10);
     h=`<h2>${esc(s.t.n)}</h2><div class="sub">Town</div><h5>Best nearby hunting for L${S.lvMin}–${S.lvMax}</h5>${near.map(([z,i])=>`<div class="zone" data-zone="${i}"><h4>${esc(z.name)}<span>L${z.lo}–${z.hi}</span></h4></div>`).join('')}`}
+  else if(s.type==='event'){const e=eventGuide.events[s.i];
+    h=`<h2>${esc(e.name)}</h2><div class="sub">${esc(e.place)}</div><img src="${e.art}" alt="Illustrated ${esc(e.place)}" style="width:100%;border-radius:8px"><p>${esc(e.description)}</p><p class="fine">Symbolic portal guide. The dot identifies your event; open a local map for your exact room. Original geography and travel routes are unchanged. Availability and entry requirements vary.</p><h5>Local maps</h5>${images.map((im,i)=>[im,i]).filter(([,i])=>eventIndex.get(i)===e).map(([im,i])=>`<p><button data-area="${i}">Open ${esc(im.label)} ↗</button></p>`).join('')}<p><a href="${e.source}" target="_blank" rel="noopener noreferrer">Event details on GSWiki ↗</a></p>`;
+  }
   else if(s.type==='image'){const im=images[s.i];h=`<h2>${esc(im.label)}</h2><div class="sub">${esc(im.region)} · ${im.n} rooms · ${esc(im.f)}</div><button data-area="${s.i}">Open original map ↗</button>
     <h5>Locations</h5>${im.locs.filter(Boolean).map(esc).join('<br>')}<h5>Interiors & pockets attached</h5>${images.map((p,i)=>[p,i]).filter(([p])=>p.parent===s.i).map(([p,i])=>`<div><a href="#" data-area="${i}">${esc(p.label)}</a> <span class="muted">${p.kind}</span></div>`).join('')||'<span class="muted">none</span>'}`}
   d.innerHTML=h;$('right').classList.remove('closed');
@@ -535,6 +571,7 @@ cv.addEventListener('dblclick',e=>{const [x,y]=screenToCanvas(e.clientX,e.client
 function hit(x,y){const [wx,wy]=s2w(x,y);
   for(const label of labelHits)if(x>=label.box[0]&&x<=label.box[2]&&y>=label.box[1]&&y<=label.box[3])return{sel:label.sel,html:label.html};
   for(const [n,c] of live.chars){if(!c.disp)continue;const [sx,sy]=w2s(c.disp[0],c.disp[1]);if(Math.hypot(sx-x,sy-y)<14&&c.room)return{sel:{type:'room',i:byId.get(c.id)},html:`<b>${esc(n)}</b><br>[${c.id}] ${esc(c.title)}`}}
+  for(let i=0;i<eventGuide.events.length;i++){const e=eventGuide.events[i];if(wx>=e.x*K&&wx<=(e.x+e.w)*K&&wy>=e.y*K&&wy<=(e.y+e.h)*K)return{sel:{type:'event',i},html:`<b>${esc(e.name)}</b><br>${esc(e.place)}<br>Event details and local maps`};}
   if(S.layers.rooms&&cam.z>0.22){const gx=Math.floor(wx/CELL),gy=Math.floor(wy/CELL);let best=null,bd=Math.max(10,7/cam.z*1.2);for(let i=gx-1;i<=gx+1;i++)for(let j=gy-1;j<=gy+1;j++){for(const k of grid.get(i+','+j)||[]){const r=rooms[k];const d=Math.hypot(r.xy[0]-wx,r.xy[1]-wy);if(d<bd){bd=d;best=k}}}
     if(best!=null){const r=rooms[best];const zs=roomZone.get(r.id);return{sel:{type:'room',i:best},html:`<b>${esc(r.t)}</b><br><span class="muted">#${r.id}${zs?' · '+zs.map(i=>esc(zones[i].name)+' L'+zones[i].lo+'–'+zones[i].hi).join(', '):''}${r.sv?' · '+r.sv.join(', '):''}</span>`}}}
   if(S.layers.towns)for(const tw of G.towns){const [sx,sy]=w2s(tw.x,tw.y);if(Math.hypot(sx-x,sy-y)<14)return{sel:{type:'town',t:tw},html:`<b>${esc(tw.n)}</b><br><span class="muted">Town · click for nearby hunting</span>`}}
@@ -563,6 +600,7 @@ updateFollowControls();
 // Search
 const lowT=rooms.map(r=>r.t.toLowerCase());let resSel=0,resItems=[];
 function doSearch(q){q=q.trim().toLowerCase();const out=[];if(!q){$('results').classList.remove('show');return}
+  eventGuide.events.forEach((e,i)=>{if((e.name+' '+e.place).toLowerCase().includes(q))out.push({k:'paid event',label:e.name,sub:e.place,sel:{type:'event',i}});});
   if(/^\d+$/.test(q)){const i=byId.get(+q);if(i!=null)out.push({k:'room',label:rooms[i].t,sub:'#'+q,sel:{type:'room',i}})}
   for(const tw of G.towns)if(tw.n.toLowerCase().includes(q))out.push({k:'town',label:tw.n,sel:{type:'town',t:tw}});
   zones.forEach((z,i)=>{if(z.name.toLowerCase().includes(q))out.push({k:'hunting',label:z.name,sub:`L${z.lo}–${z.hi}`,sel:{type:'zone',i}})});
@@ -617,7 +655,8 @@ function drawMini(){const w=mm.width,h=mm.height;mx.fillStyle='#05080c';mx.fillR
     if(S.worldStyle==='atlas')window.EpicWorldMap.draw(mx,w,h,{labels:false,mini:true});
     else{const img=getImg(S.worldStyle==='illustrated'?baseIllustrated:baseNight);if(img)mx.drawImage(img,0,0,w,h);else if(S.worldStyle==='illustrated')window.EpicWorldMap.draw(mx,w,h,{labels:false,mini:true});}
   }
-  const sx=w/WORLD_W,sy=h/WORLD_H;zones.forEach((z,i)=>{if(z.x==null||zoneStat[i]!=='in')return;mx.fillStyle='rgba(98,240,164,.9)';mx.fillRect(z.x*sx-1,z.y*sy-1,2.5,2.5)});
+  const sx=w/WORLD_W,sy=h/WORLD_H;const b=eventGuide.bounds;mx.fillStyle='#163544';mx.fillRect(b.x*K*sx,b.y*K*sy,b.w*K*sx,b.h*K*sy);mx.strokeStyle='#bda16b';mx.lineWidth=1;mx.strokeRect(b.x*K*sx,b.y*K*sy,b.w*K*sx,b.h*K*sy);
+  zones.forEach((z,i)=>{if(z.x==null||zoneStat[i]!=='in')return;mx.fillStyle='rgba(98,240,164,.9)';mx.fillRect(z.x*sx-1,z.y*sy-1,2.5,2.5)});
   for(const [n,c] of live.chars){if(!c.disp)continue;mx.fillStyle=charColor(n);mx.beginPath();mx.arc(c.disp[0]*sx,c.disp[1]*sy,3.5,0,6.283);mx.fill()}
   const vw=W/cam.z,vh=H/cam.z;mx.strokeStyle='#ffdf9a';mx.lineWidth=1.5;mx.shadowColor='#ffdf9a';mx.shadowBlur=6;mx.strokeRect((cam.x-vw/2)*sx,(cam.y-vh/2)*sy,Math.max(3,vw*sx),Math.max(3,vh*sy));mx.shadowBlur=0}
 mm.addEventListener('click',e=>{const r=mm.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*WORLD_W,y=(e.clientY-r.top)/r.height*WORLD_H;flyTo(x,y,Math.max(cam.z,0.06),900)});
@@ -649,8 +688,13 @@ let ad_drag=null;ac.addEventListener('pointerdown',e=>{ac.setPointerCapture(e.po
 ac.addEventListener('pointermove',e=>{if(!ad_drag)return;const dx=e.offsetX-ad_drag.x,dy=e.offsetY-ad_drag.y;if(Math.abs(dx)+Math.abs(dy)>3)ad_drag.m=true;A.x=ad_drag.ax-dx/A.z;A.y=ad_drag.ay-dy/A.z});
 ac.addEventListener('pointerup',e=>{if(ad_drag&&!ad_drag.m){const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;let best=null,bd=1e9;for(const [r,k] of A.rooms){if(!r.c)continue;const d=Math.hypot(r.c[0]-wx,r.c[1]-wy);if(d<bd&&d<Math.max(r.c[2],12/A.z)){bd=d;best=k}}if(best!=null)select({type:'room',i:best},false)}ad_drag=null});
 ac.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*.0018);const wx=(e.offsetX-ac.clientWidth/2)/A.z+A.x,wy=(e.offsetY-ac.clientHeight/2)/A.z+A.y;A.z=clamp(A.z*f,.05,8);A.x=wx-(e.offsetX-ac.clientWidth/2)/A.z;A.y=wy-(e.offsetY-ac.clientHeight/2)/A.z},{passive:false});
-ad.addEventListener('cancel',()=>{if(A?.followOwner)dismissedLiveMap=A.i;});
-$('areaClose').onclick=()=>{if(A?.followOwner)dismissedLiveMap=A.i;ad.close();};
+function dismissArea(){
+  if(A?.followOwner)dismissedLiveMap=localDismissKey(A.i);
+  const c=live.chars.get(followName());
+  if(S.follow&&c?.event&&A?.i===c.room.im){dismissedLiveMap=localDismissKey(A.i);showEvents(Math.min(tgt.z,.04));}
+}
+ad.addEventListener('cancel',dismissArea);
+$('areaClose').onclick=()=>{dismissArea();ad.close();};
 // Loop
 let lastPaint=-Infinity,lastMini=-Infinity;
 function frame(ts){

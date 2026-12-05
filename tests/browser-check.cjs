@@ -80,6 +80,18 @@ fs.mkdirSync(output,{recursive:true});
     await page.evaluate(()=>EPICMAP.setCharPos('Event test',36649,'[Brayern Isle, Jungle Path]'));
     assert.equal(await page.locator('#areaDlg').evaluate(e=>e.open),false);
     checks.push('Brayern Isle route follows on the Nyessem event map; local zoom and explicit Close are respected');
+    await page.locator('#btnEvents').click();
+    await page.waitForFunction(()=>EpicEvents.events.every(e=>IMG.get(e.art)?.ok));
+    await page.waitForTimeout(1100);
+    assert.equal(await page.evaluate(()=>EPICMAP.live.chars.get('Event test').event.id),'inquisitor');
+    assert.equal(await page.evaluate(()=>EPICMAP.live.chars.get('Event test').disp.every(Number.isFinite)),true);
+    await page.screenshot({path:path.join(output,'paid-events-dot.png')});
+    for(const style of ['atlas','original','illustrated']){await page.evaluate(style=>EPICMAP.S.worldStyle=style,style);await page.waitForTimeout(150);}
+    const point=await page.evaluate(()=>{const e=EpicEvents.events[0];return w2s((e.x+e.w/2)*40,(e.y+15)*40)});
+    await page.mouse.click(...point);assert.match(await page.locator('#detail').textContent(),/Brayern Isle/);
+    await page.locator('#detail [data-area="278"]').click();await page.waitForFunction(()=>document.getElementById('areaDlg').open);
+    await page.keyboard.press('Escape');assert.equal(await page.locator('#areaDlg').evaluate(e=>e.open),false);
+    checks.push('Six event illustrations load; the world dot survives Close and Escape; event pictures reopen local maps in every background style');
 
     await page.evaluate(()=>{EPICMAP.S.follow=false;EPICMAP.live.chars.clear();EPICMAP.live.pinned=null;EPICMAP.live.host=null;EPICMAP.updateFollowControls();EPICMAP.restoreView(EPICMAP.defaultView());});
     await page.locator('[data-tab="hunt"]').click();await page.waitForTimeout(150);

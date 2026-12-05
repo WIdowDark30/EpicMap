@@ -47,7 +47,7 @@ function Get-PackageMap([string]$Root) {
     while ($queue.Count) {
         $item = $queue[0]; $queue = @($queue | Select-Object -Skip 1)
         $complete = $true
-        foreach ($name in @('index.html','app.js','gs4map-data.js','style.css','panels.js','preference-store.js','preferences.js','readability.js','world-map.js')) {
+        foreach ($name in @('index.html','app.js','gs4map-data.js','style.css','panels.js','preference-store.js','preferences.js','readability.js','world-map.js','paid-events.js','events/inquisitor.png','events/duskruin.png','events/ebon-gate.png','events/rumor-woods.png','events/lumnis.png','events/reim.png')) {
             if (!(Test-Path -LiteralPath (Join-Path $item.Path $name) -PathType Leaf)) { $complete = $false }
         }
         if ($complete -and (Test-Path -LiteralPath (Join-Path $item.Path 'maps') -PathType Container)) {

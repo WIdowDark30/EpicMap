@@ -23,6 +23,7 @@ const root = path.resolve(__dirname, '..');
 const COMPANION = 'scripts/epicmap.lic';
 // install.ps1 refuses a package without the EpicMap/ entries; the rest is what the README promises.
 const REQUIRED = ['EpicMap/index.html', 'EpicMap/app.js', 'EpicMap/gs4map-data.js', COMPANION,
+  'EpicMap/paid-events.js', ...['inquisitor','duskruin','ebon-gate','rumor-woods','lumnis','reim'].map(id => `EpicMap/events/${id}.png`),
   'install.ps1', 'Install-EpicMap.cmd', 'README.md', 'MAP-CREDITS-AND-README.txt'];
 // Files that must name the version being released.
 const VERSIONED = ['README.md', 'UPDATE.txt'];
