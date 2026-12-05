@@ -186,7 +186,8 @@ function main() {
   if (!fs.readdirSync(path.join(stage, 'EpicMap/maps')).length) throw new Error('Package would have no EpicMap/maps images');
 
   const zipName = `epicmap-${args.tag}-windows.zip`;
-  run('zip', ['-X', '-q', '-r', path.join(out, zipName), '.'], { cwd: stage });
+  // Git honors the same export-ignore rules and creates ZIPs on Windows too.
+  run('git', ['archive', '--format=zip', '-o', path.join(out, zipName), 'HEAD']);
   fs.rmSync(tmp, { recursive: true, force: true });
   const hash = sha256(path.join(out, zipName));
   fs.writeFileSync(path.join(out, 'SHA256SUMS.txt'), `${hash}  ${zipName}\n`);
